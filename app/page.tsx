@@ -180,7 +180,7 @@ export default function Home() {
         </LandingReveal>
       </section>
       <WordmarkFooter
-        name="takumi"
+        name="takumi."
         legalName="Takumi"
         year={2026}
         description="A shared workspace where your team and AI agent plan, draw, and write together."
