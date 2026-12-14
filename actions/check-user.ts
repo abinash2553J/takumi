@@ -15,15 +15,27 @@ export async function checkUser() {
 
   if (existing) return existing;
 
-  const email = clerkUser.emailAddresses[0]?.emailAddress;
+  const primaryEmail =
+    clerkUser.emailAddresses.find((e) => e.id === clerkUser.primaryEmailAddressId) ??
+    clerkUser.emailAddresses[0];
+  const email = primaryEmail?.emailAddress;
   if (!email) return null;
 
+  const profile = {
+    clerkId: clerkUser.id,
+    name: `${clerkUser.firstName ?? ""} ${clerkUser.lastName ?? ""}`.trim() || null,
+    imageUrl: clerkUser.imageUrl,
+  };
+
+  if (primaryEmail.verification?.status === "verified") {
+    return prisma.user.upsert({
+      where: { email },
+      update: profile,
+      create: { email, ...profile },
+    });
+  }
+
   return prisma.user.create({
-    data: {
-      clerkId: clerkUser.id,
-      email,
-      name: `${clerkUser.firstName ?? ""} ${clerkUser.lastName ?? ""}`.trim() || null,
-      imageUrl: clerkUser.imageUrl,
-    },
+    data: { email, ...profile },
   });
 }
