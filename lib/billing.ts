@@ -63,6 +63,26 @@ export async function getPromptUsage(ownerId: string) {
   return { used, limit: promptLimit, isPaid };
 }
 
-export async function recordPrompt(ownerId: string, userId: string, workspaceId: string) {
-  await prisma.agentPrompt.create({ data: { ownerId, userId, workspaceId } });
+export async function reservePrompt(
+  ownerId: string,
+  userId: string,
+  workspaceId: string
+): Promise<{ reserved: true; id: string } | { reserved: false; used: number; limit: number }> {
+  const { promptLimit } = await getEntitlements(ownerId);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${ownerId}))`;
+    const used = await tx.agentPrompt.count({ where: { ownerId, createdAt: { gte: startOfMonthUtc() } } });
+    if (used >= promptLimit) return { reserved: false, used, limit: promptLimit };
+
+    const { id } = await tx.agentPrompt.create({
+      data: { ownerId, userId, workspaceId },
+      select: { id: true },
+    });
+    return { reserved: true, id };
+  });
+}
+
+export async function releasePrompt(id: string) {
+  await prisma.agentPrompt.deleteMany({ where: { id } });
 }

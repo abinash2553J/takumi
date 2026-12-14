@@ -23,9 +23,17 @@ async function hasWorkspaceAccess(workspaceId: string, requireWrite: boolean) {
 
   // The session only knows the active org, so check full membership for links into another org.
   const clerk = await clerkClient();
-  const { data: memberships } = await clerk.users.getOrganizationMembershipList({ userId, limit: 100 });
-  const membership = memberships.find((m) => m.organization.id === workspace.clerkOrgId);
-  return Boolean(membership) && (!requireWrite || canEditOrgRole(membership?.role));
+  const limit = 100;
+  for (let offset = 0; ; offset += limit) {
+    const { data: memberships, totalCount } = await clerk.users.getOrganizationMembershipList({
+      userId,
+      limit,
+      offset,
+    });
+    const membership = memberships.find((m) => m.organization.id === workspace.clerkOrgId);
+    if (membership) return !requireWrite || canEditOrgRole(membership.role);
+    if (memberships.length < limit || offset + memberships.length >= totalCount) return false;
+  }
 }
 
 // Org workspaces are readable by every member of that org; personal (org-less) ones only by their creator.

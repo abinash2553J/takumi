@@ -5,7 +5,7 @@ import { agentToolDefs } from "@/lib/agent-tools";
 import { PROMPT_LIMIT_ERROR } from "@/lib/plan-limits";
 import { checkUser } from "@/actions/check-user";
 import { canEditWorkspace } from "@/lib/workspace-access";
-import { getPromptUsage, getWorkspaceOwnerId, recordPrompt } from "@/lib/billing";
+import { getWorkspaceOwnerId, releasePrompt, reservePrompt } from "@/lib/billing";
 import { signSyncToken, verifySyncToken } from "@/lib/sync-token";
 
 const CONTINUATION_TTL_SECONDS = 120;
@@ -102,14 +102,20 @@ export async function POST(req: Request) {
   if (!secret) return new Response("Agent is not configured", { status: 503 });
 
   const lastMessage = messages.at(-1);
-  let ownerId: string | null = null;
+  let reservedPromptId: string | null = null;
   let step = 0;
 
   if (lastMessage?.role === "user") {
-    ownerId = await getWorkspaceOwnerId(workspaceId);
-    const { used, limit } = await getPromptUsage(ownerId);
-    // Checked before calling Gemini, so an exhausted plan costs nothing.
-    if (used >= limit) return Response.json({ error: PROMPT_LIMIT_ERROR, used, limit }, { status: 402 });
+    const ownerId = await getWorkspaceOwnerId(workspaceId);
+    const reservation = await reservePrompt(ownerId, user.id, workspaceId);
+    // Reserved atomically before calling Gemini so concurrent requests cannot exceed the plan limit.
+    if (!reservation.reserved) {
+      return Response.json(
+        { error: PROMPT_LIMIT_ERROR, used: reservation.used, limit: reservation.limit },
+        { status: 402 }
+      );
+    }
+    reservedPromptId = reservation.id;
   } else {
     // Only server-issued continuation tokens from a tool-call finish may skip prompt billing.
     const token =
@@ -121,38 +127,51 @@ export async function POST(req: Request) {
     step = verifiedStep;
   }
 
-  const result = streamText({
-    model: google("gemini-3.5-flash-lite"),
-    system: `${SYSTEM_PROMPT}\n\nCurrent canvas state:\n${canvasContext ?? NOT_OPEN}\n\nCurrent doc state:\n${docContext ?? NOT_OPEN}`,
-    // No `execute` on any tool: they run in the browser against the live canvas and doc editors
-    // (see hooks/use-workspace-agent-chat.ts), since that's where the real state lives.
-    tools: agentToolDefs,
-    messages: await convertToModelMessages(messages),
-    providerOptions: {
-      google: { thinkingConfig: { includeThoughts: true } },
-    },
-    // Charged only once Gemini answers, so a failed request (e.g. high demand) costs nothing.
-    onFinish: async () => {
-      if (ownerId) await recordPrompt(ownerId, user.id, workspaceId);
-    },
-  });
+  let settled = false;
+  const releaseReservation = async () => {
+    if (settled || !reservedPromptId) return;
+    settled = true;
+    await releasePrompt(reservedPromptId);
+  };
 
-  return result.toUIMessageStreamResponse({
-    sendReasoning: true,
-    messageMetadata: ({ part }) => {
-      if (part.type !== "finish" || part.finishReason !== "tool-calls" || step >= MAX_TOOL_ROUNDS) {
-        return undefined;
-      }
-      const now = Math.floor(Date.now() / 1000);
-      return {
-        continuationToken: signSyncToken(secret, {
-          exp: now + CONTINUATION_TTL_SECONDS,
-          jti: randomUUID(),
-          step: step + 1,
-          sub: user.id,
-          workspaceId,
-        }),
-      };
-    },
-  });
+  try {
+    const result = streamText({
+      model: google("gemini-3.5-flash-lite"),
+      system: `${SYSTEM_PROMPT}\n\nCurrent canvas state:\n${canvasContext ?? NOT_OPEN}\n\nCurrent doc state:\n${docContext ?? NOT_OPEN}`,
+      // No `execute` on any tool: they run in the browser against the live canvas and doc editors
+      // (see hooks/use-workspace-agent-chat.ts), since that's where the real state lives.
+      tools: agentToolDefs,
+      messages: await convertToModelMessages(messages),
+      providerOptions: {
+        google: { thinkingConfig: { includeThoughts: true } },
+      },
+      onError: releaseReservation,
+      onAbort: releaseReservation,
+      onFinish: () => {
+        settled = true;
+      },
+    });
+
+    return result.toUIMessageStreamResponse({
+      sendReasoning: true,
+      messageMetadata: ({ part }) => {
+        if (part.type !== "finish" || part.finishReason !== "tool-calls" || step >= MAX_TOOL_ROUNDS) {
+          return undefined;
+        }
+        const now = Math.floor(Date.now() / 1000);
+        return {
+          continuationToken: signSyncToken(secret, {
+            exp: now + CONTINUATION_TTL_SECONDS,
+            jti: randomUUID(),
+            step: step + 1,
+            sub: user.id,
+            workspaceId,
+          }),
+        };
+      },
+    });
+  } catch (err) {
+    await releaseReservation();
+    throw err;
+  }
 }

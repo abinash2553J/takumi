@@ -35,32 +35,41 @@ export async function createWorkspace(
   if (orgId && !canEditOrgRole(orgRole)) throw new Error("Viewers cannot create workspaces");
   const scope = scopeWhere(orgId, user.id);
 
-  const { unlimitedWorkspaces } = await getEntitlements(orgId ?? user.clerkId);
-  if (!unlimitedWorkspaces && (await prisma.workspace.count({ where: scope })) >= FREE_WORKSPACE_LIMIT) {
-    return { limit: "workspaces" };
-  }
+  const ownerId = orgId ?? user.clerkId;
+  const { unlimitedWorkspaces } = await getEntitlements(ownerId);
 
-  // New workspaces land at the top of the Planning column.
-  const top = await prisma.workspace.findFirst({
-    where: { status: "PLANNING", ...scope },
-    orderBy: { position: "asc" },
-    select: { position: true },
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${ownerId}))`;
+    if (!unlimitedWorkspaces && (await tx.workspace.count({ where: scope })) >= FREE_WORKSPACE_LIMIT) {
+      return { limit: "workspaces" as const };
+    }
+
+    // New workspaces land at the top of the Planning column.
+    const top = await tx.workspace.findFirst({
+      where: { status: "PLANNING", ...scope },
+      orderBy: { position: "asc" },
+      select: { position: true },
+    });
+
+    const workspace = await tx.workspace.create({
+      data: {
+        name: trimmedName,
+        description: description?.trim() || null,
+        creatorId: user.id,
+        clerkOrgId: orgId ?? null,
+        position: top ? top.position - 1 : 0,
+        doc: { create: {} },
+        canvas: { create: {} },
+      },
+      select: { id: true },
+    });
+
+    return { workspace };
   });
 
-  const workspace = await prisma.workspace.create({
-    data: {
-      name: trimmedName,
-      description: description?.trim() || null,
-      creatorId: user.id,
-      clerkOrgId: orgId ?? null,
-      position: top ? top.position - 1 : 0,
-      doc: { create: {} },
-      canvas: { create: {} },
-    },
-  });
-
+  if ("limit" in result) return result;
   revalidateWorkspaceLists();
-  return { workspace: { id: workspace.id } };
+  return result;
 }
 
 // Leaving description undefined keeps it as-is (the header's inline rename only sends a name).
