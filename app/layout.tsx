@@ -63,7 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <body className="min-h-full flex flex-col">
           <TooltipProvider>
             <UpgradeDialogProvider>
-              <Suspense fallback={children}>
+              <Suspense fallback={null}>
                 <AppShell>{children}</AppShell>
               </Suspense>
             </UpgradeDialogProvider>
