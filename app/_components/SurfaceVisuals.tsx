@@ -1,30 +1,67 @@
-// Static mock UIs for the landing page's "three surfaces" section — not interactive,
-// just enough visual detail to read as a real product screen rather than an empty box.
+type EntityField = {
+  name: string;
+  type: string;
+  key?: "PK" | "FK";
+};
 
 export function CanvasMock() {
   return (
     <Frame>
-      <svg viewBox="0 0 100 62.5" className="h-full w-full">
-        <defs>
-          <marker id="mockArrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-            <path d="M0,0 L6,3 L0,6 Z" fill="oklch(0.74 0.16 55)" />
-          </marker>
-        </defs>
-        <rect x="10" y="14" width="26" height="15" rx="1.5" className="fill-white/6 stroke-white/25" strokeWidth="0.4" />
-        <text x="23" y="23" textAnchor="middle" className="fill-foreground text-[3px]">User signs up</text>
-        <rect x="62" y="14" width="26" height="15" rx="1.5" className="fill-white/6 stroke-white/25" strokeWidth="0.4" />
-        <text x="75" y="21" textAnchor="middle" className="fill-foreground text-[3px]">
-          <tspan x="75">Send welcome</tspan>
-          <tspan x="75" dy="3.8">email</tspan>
-        </text>
-        <line x1="36" y1="21.5" x2="61" y2="21.5" stroke="oklch(0.74 0.16 55)" strokeWidth="0.5" markerEnd="url(#mockArrow)" />
-        <rect x="36" y="38" width="26" height="15" rx="1.5" className="fill-white/6 stroke-white/25" strokeWidth="0.4" />
-        <text x="49" y="45" textAnchor="middle" className="fill-foreground text-[3px]">
-          <tspan x="49">Onboarding</tspan>
-          <tspan x="49" dy="3.8">checklist</tspan>
-        </text>
-        <path d="M75 29 Q 75 38 62 44" fill="none" stroke="oklch(0.74 0.16 55)" strokeWidth="0.5" markerEnd="url(#mockArrow)" />
-      </svg>
+      <div className="flex h-full flex-col">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-white/8 px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="truncate text-sm font-medium">Customer database</span>
+            <span className="text-xs text-muted-foreground">Canvas</span>
+          </div>
+          <span className="text-xs text-muted-foreground">Saved</span>
+        </div>
+        <div
+          className="relative flex-1 p-4"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle, rgb(255 255 255 / 0.1) 1px, transparent 1px)",
+            backgroundSize: "18px 18px",
+          }}
+        >
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 size-full"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <marker id="surface-erd-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
+                <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--primary)" />
+              </marker>
+            </defs>
+            <path
+              d="M43 47 C48 47 52 55 57 55"
+              fill="none"
+              stroke="var(--primary)"
+              strokeWidth="0.7"
+              markerEnd="url(#surface-erd-arrow)"
+            />
+          </svg>
+          <div className="relative grid h-full grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-1">
+            <EntityTable
+              name="users"
+              fields={[
+                { name: "id", type: "uuid", key: "PK" },
+                { name: "email", type: "text" },
+              ]}
+            />
+            <span aria-hidden="true" />
+            <EntityTable
+              name="projects"
+              fields={[
+                { name: "id", type: "uuid", key: "PK" },
+                { name: "owner_id", type: "uuid", key: "FK" },
+                { name: "name", type: "text" },
+              ]}
+            />
+          </div>
+        </div>
+      </div>
     </Frame>
   );
 }
@@ -32,51 +69,120 @@ export function CanvasMock() {
 export function DocsMock() {
   return (
     <Frame>
-      <div className="flex h-full flex-col gap-2.5 p-5">
-        <div className="h-3 w-2/5 rounded bg-white/20" />
-        <div className="h-2 w-full rounded bg-white/8" />
-        <div className="h-2 w-11/12 rounded bg-white/8" />
-        <div className="h-2 w-4/5 rounded bg-white/8" />
-        <div className="mt-2 h-2.5 w-1/3 rounded bg-white/15" />
-        <div className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-primary" />
-          <div className="h-2 w-3/4 rounded bg-white/8" />
+      <div className="flex h-full flex-col">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-white/8 px-4">
+          <span className="text-sm font-medium">Database schema</span>
+          <span className="text-xs text-muted-foreground">Document</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-primary" />
-          <div className="h-2 w-2/3 rounded bg-white/8" />
+        <div className="flex-1 overflow-hidden px-5 py-4 sm:px-8">
+          <p className="text-xs font-semibold tracking-wide text-foreground/90">Overview</p>
+          <p className="mt-1 max-w-md text-xs leading-5 text-muted-foreground sm:text-sm">
+            Each project belongs to one user.
+          </p>
+          <div className="mt-3 border-t border-white/8 pt-4">
+            <p className="text-xs font-semibold tracking-wide text-foreground/90">Core fields</p>
+            <div className="mt-2 grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs font-medium text-primary">users</p>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">id · uuid</p>
+                <p className="text-xs leading-5 text-muted-foreground">email · text</p>
+                <p className="hidden text-xs leading-5 text-muted-foreground lg:block">created_at · timestamptz</p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-primary">projects</p>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">id · uuid</p>
+                <p className="text-xs leading-5 text-muted-foreground">owner_id · uuid</p>
+                <p className="hidden text-xs leading-5 text-muted-foreground lg:block">created_at · timestamptz</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 hidden border-t border-white/8 pt-3 lg:block">
+            <p className="text-xs font-semibold tracking-wide text-foreground/90">Ownership</p>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              projects.owner_id references users.id
+            </p>
+          </div>
         </div>
       </div>
     </Frame>
   );
 }
 
-// Mirrors the real dashboard board: four status columns of workspace cards, with teammate
-// avatars on the cards someone is working in right now.
 export function BoardMock() {
   const columns = [
-    { title: "Planning", cards: [{ live: null }, { live: null }] },
-    { title: "In progress", cards: [{ live: "bg-sky-400" }, { live: null }] },
-    { title: "In review", cards: [{ live: "bg-violet-400" }] },
-    { title: "Done", cards: [{ live: null }, { live: null }, { live: null }] },
+    { title: "Planning", cards: ["Database plan", "Team access"] },
+    { title: "In progress", cards: ["Project schema"] },
+    { title: "In review", cards: ["ERD + spec"] },
+    { title: "Done", cards: ["Onboarding flow"] },
   ];
+
   return (
     <Frame>
-      <div className="grid h-full grid-cols-4 gap-2 p-4">
-        {columns.map((col) => (
-          <div key={col.title} className="flex flex-col gap-2 rounded-lg bg-white/3 p-2">
-            <span className="text-[9px] font-medium whitespace-nowrap text-muted-foreground">{col.title}</span>
-            {col.cards.map((card, i) => (
-              <div key={i} className="flex h-12 flex-col gap-1.5 rounded-md border border-white/10 bg-white/6 p-2">
-                <div className="h-1.5 w-3/4 rounded bg-white/20" />
-                <div className="h-1 w-full rounded bg-white/8" />
-                {card.live && <span className={`mt-auto size-2 self-end rounded-full ${card.live}`} />}
+      <div className="flex h-full flex-col">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b border-white/8 px-4">
+          <span className="text-sm font-medium">Workspaces</span>
+          <span className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-muted-foreground">
+            + New
+          </span>
+        </div>
+        <div className="grid flex-1 grid-cols-2 gap-2 p-3 lg:grid-cols-4">
+          {columns.map((column) => (
+            <div key={column.title} className="min-w-0 rounded-md bg-white/[0.035] p-2">
+              <div className="mb-2 flex items-center justify-between gap-1">
+                <span className="truncate text-[11px] font-medium text-muted-foreground">
+                  {column.title}
+                </span>
+                <span className="text-[10px] tabular-nums text-muted-foreground/70">
+                  {column.cards.length}
+                </span>
               </div>
-            ))}
-          </div>
-        ))}
+              <div className="grid content-start gap-2">
+                {column.cards.map((card, index) => (
+                  <div
+                    key={card}
+                    className={`${index > 0 ? "hidden lg:block" : ""} min-h-11 rounded-md border border-white/[0.06] bg-card/90 p-1.5 text-[11px] leading-4 text-foreground/90 shadow-sm shadow-black/20`}
+                  >
+                    {card}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </Frame>
+  );
+}
+
+function EntityTable({ name, fields }: { name: string; fields: EntityField[] }) {
+  return (
+    <div className="min-w-0 overflow-hidden rounded-lg border border-white/10 bg-card/95 shadow-lg shadow-black/20">
+      <div className="flex h-8 items-center border-b border-white/8 bg-primary/10 px-2.5">
+        <span className="truncate text-xs font-semibold text-foreground">{name}</span>
+      </div>
+      {fields.map((field) => (
+        <div
+          key={field.name}
+          className="flex h-7 items-center gap-1 border-b border-white/6 px-2 text-[10px] last:border-0"
+        >
+          {field.key ? (
+            <span
+              className={`w-5 shrink-0 rounded-sm text-center text-[10px] font-semibold ${
+                field.key === "PK"
+                  ? "bg-primary/15 text-primary"
+                  : "bg-accent text-accent-foreground"
+              }`}
+            >
+              {field.key}
+            </span>
+          ) : (
+            <span className="w-5 shrink-0" />
+          )}
+          <span className="min-w-0 flex-1 truncate text-foreground/90">{field.name}</span>
+          <span className="shrink-0 text-muted-foreground">{field.type}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 

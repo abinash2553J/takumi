@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +27,27 @@ function parseViewMode(value: string | string[] | undefined): ViewMode {
   return value === "doc" || value === "canvas" ? value : "both";
 }
 
-export default async function WorkspacePage({
+export default function WorkspacePage({
+  params,
+  searchParams,
+}: PageProps<"/workspace/[id]">) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          className="flex h-dvh items-center justify-center text-sm text-muted-foreground"
+          role="status"
+        >
+          Loading workspace…
+        </div>
+      }
+    >
+      <WorkspaceContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function WorkspaceContent({
   params,
   searchParams,
 }: PageProps<"/workspace/[id]">) {

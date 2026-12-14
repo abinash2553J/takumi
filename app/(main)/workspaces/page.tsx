@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { checkUser } from "@/actions/check-user";
@@ -8,7 +9,21 @@ import { Button } from "@/components/ui/button";
 import { WorkspaceDialog } from "@/components/WorkspaceDialog";
 import { WorkspaceBoard } from "./_components/WorkspaceBoard";
 
-export default async function WorkspacesPage() {
+export default function WorkspacesPage() {
+  return (
+    <Suspense
+      fallback={
+        <p className="p-8 text-sm text-muted-foreground" role="status">
+          Loading workspaces…
+        </p>
+      }
+    >
+      <WorkspacesContent />
+    </Suspense>
+  );
+}
+
+async function WorkspacesContent() {
   const user = await checkUser();
   if (!user) redirect("/sign-in");
 

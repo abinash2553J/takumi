@@ -2,53 +2,58 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GeminiLogo } from "@/components/icons/gemini-logo";
 import { MapAnnotations } from "./_components/MapAnnotations";
 import { PricingPlans } from "@/components/PricingPlans";
+import { WordmarkFooter } from "@/components/ui/wordmark-footer";
+import { LandingReveal } from "@/components/LandingReveal";
 import { AUDIENCES, STEPS, SURFACES } from "./_data/landing";
 
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      {/* Hero, over the topographic contours that give Outpost its look */}
-      <section className="topo-bg px-6 pt-10 pb-24 md:px-10 md:pt-16">
+      {/* Hero over the topographic contours that define Takumi's visual identity. */}
+      <section className="topo-bg relative flex min-h-[calc(100svh-4.5rem)] flex-col overflow-hidden px-6 pt-10 pb-12 md:px-10 md:pt-12 md:pb-16">
         <MapAnnotations />
-        <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
-          <SectionLabel>Early access</SectionLabel>
+        <LandingReveal className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center py-10 text-center md:py-14">
+          <div className="group inline-flex items-center gap-3 rounded-full bg-white/[0.08] py-1.5 pr-4 pl-3 ring-1 ring-white/15 backdrop-blur-md">
+            <GeminiLogo size={20} label="Gemini" className="shrink-0 text-foreground/90" />
+            <span className="text-xs font-medium text-foreground/90 sm:text-sm">
+              One prompt. Canvas and docs in sync.
+            </span>
+          </div>
 
-          <h1 className="mt-2 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">
-            An <span className="text-primary">outpost</span> for whatever
-            you&apos;re building
+          <h1 className="mt-8 max-w-4xl text-5xl leading-[0.98] font-semibold tracking-[-0.055em] sm:text-6xl md:text-7xl lg:text-[5.5rem]">
+            Draw the system.
+            <span className="block text-primary">Write the plan.</span>
           </h1>
 
-          <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-            Chat with an AI agent that draws on your canvas and writes your
-            docs, while your whole team works alongside it in real time.
+          <p className="mt-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+            Takumi turns a rough prompt into an editable canvas and a clear
+            spec, then keeps both in sync as your team shapes the work.
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
             <Button asChild size="lg" className="gap-2 text-base">
               <Link href="/sign-up">
-                Start building free <ArrowRight className="size-4" />
+                Start with a prompt <ArrowRight className="size-4" />
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="text-base">
-              <Link href="#how-it-works">See how it works</Link>
+              <Link href="#product">Explore the workspace</Link>
             </Button>
           </div>
-        </div>
+        </LandingReveal>
 
-        {/* Product walkthrough. Muted + playsInline are required for autoplay on mobile; WebM is
-            smaller, with MP4 as the fallback for browsers without VP9. */}
-        <div className="survey-frame scroll-tilt mx-auto mt-16 max-w-5xl">
-          {/* A slightly narrower frame than the 16:9 video, so object-cover trims the sides. */}
-          <div className="aspect-16/9.25 overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl shadow-black/40">
+        <div className="survey-frame scroll-tilt mx-auto w-full max-w-5xl">
+          <div className="aspect-video overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl shadow-black/40">
             <video
               autoPlay
               muted
               loop
               playsInline
               poster="/videos/hero-poster.jpg"
-              aria-label="Outpost walkthrough: the agent draws an architecture diagram and writes the spec"
+              aria-label="Takumi walkthrough: the agent draws an architecture diagram and writes the spec"
               className="size-full object-cover"
             >
               <source src="/videos/hero.webm" type="video/webm" />
@@ -79,28 +84,29 @@ export default function Home() {
         className="border-t border-white/10 px-6 py-24 md:px-10"
       >
         <div className="mx-auto max-w-5xl">
-          <div className="max-w-xl">
+          <LandingReveal className="max-w-xl">
             <SectionLabel>01 · Surfaces</SectionLabel>
             <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
               One agent, one workspace, your whole team
             </h2>
             <p className="mt-4 text-muted-foreground">
-              Outpost isn&apos;t another AI diagram generator. The same agent
+              Takumi isn&apos;t another AI diagram generator. The same agent
               reasons across your canvas and your docs, turning a rough sketch
               into a written spec without you copying anything by hand. And your
               team is right there with you.
             </p>
-          </div>
+          </LandingReveal>
 
           <div className="mt-16 flex flex-col gap-20">
             {SURFACES.map(({ icon: Icon, visual: Visual, ...surface }, i) => (
-              <SurfaceRow
-                key={surface.title}
-                reverse={i % 2 === 1}
-                icon={<Icon className="size-5" />}
-                visual={<Visual />}
-                {...surface}
-              />
+              <LandingReveal key={surface.title} delay={i * 0.1}>
+                <SurfaceRow
+                  reverse={i % 2 === 1}
+                  icon={<Icon className="size-5" />}
+                  visual={<Visual />}
+                  {...surface}
+                />
+              </LandingReveal>
             ))}
           </div>
         </div>
@@ -112,19 +118,22 @@ export default function Home() {
         className="border-t border-white/10 px-6 py-24 md:px-10"
       >
         <div className="mx-auto max-w-5xl">
-          <SectionLabel>02 · The route</SectionLabel>
-          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
-            Watch it think, not just the result
-          </h2>
+          <LandingReveal>
+            <SectionLabel>02 · The route</SectionLabel>
+            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
+              Watch it think, not just the result
+            </h2>
+          </LandingReveal>
           <div className="mt-12 grid gap-10 md:grid-cols-3">
             {STEPS.map((step, i) => (
-              <Step
-                key={step.title}
-                number={String(i + 1).padStart(2, "0")}
-                title={step.title}
-              >
-                {step.body}
-              </Step>
+              <LandingReveal key={step.title} delay={i * 0.1}>
+                <Step
+                  number={String(i + 1).padStart(2, "0")}
+                  title={step.title}
+                >
+                  {step.body}
+                </Step>
+              </LandingReveal>
             ))}
           </div>
         </div>
@@ -135,7 +144,7 @@ export default function Home() {
         id="pricing"
         className="border-t border-white/10 px-6 py-24 md:px-10"
       >
-        <div className="mx-auto mb-12 max-w-5xl text-center">
+        <LandingReveal className="mx-auto mb-12 max-w-5xl text-center">
           <SectionLabel>03 · Pricing</SectionLabel>
           <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
             Start free, upgrade when it clicks
@@ -143,14 +152,16 @@ export default function Home() {
           <p className="mx-auto mt-4 max-w-lg text-muted-foreground">
             Upgrade just yourself, or your whole team, billed per member.
           </p>
-        </div>
-        <PricingPlans />
+        </LandingReveal>
+        <LandingReveal className="w-full">
+          <PricingPlans />
+        </LandingReveal>
       </section>
 
       {/* Closing CTA, back over the map so the page opens and closes on it */}
       <section className="topo-bg border-t border-white/10 px-6 py-28 md:px-10">
         <MapAnnotations />
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
+        <LandingReveal className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
           <Image
             src="/brand/mascot-dark.png"
             alt=""
@@ -166,9 +177,33 @@ export default function Home() {
               Get started free <ArrowRight className="size-4" />
             </Link>
           </Button>
-        </div>
+        </LandingReveal>
       </section>
-
+      <WordmarkFooter
+        name="takumi"
+        legalName="Takumi"
+        year={2026}
+        description="A shared workspace where your team and AI agent plan, draw, and write together."
+        columns={[
+          {
+            title: "Explore",
+            links: [
+              { label: "Product", href: "#product" },
+              { label: "How it works", href: "#how-it-works" },
+              { label: "Pricing", href: "#pricing" },
+            ],
+          },
+          {
+            title: "Workspace",
+            links: [
+              { label: "Sign in", href: "/sign-in" },
+              { label: "Get started", href: "/sign-up" },
+              { label: "Dashboard", href: "/dashboard" },
+            ],
+          },
+        ]}
+        className="border-t border-white/10"
+      />
     </div>
   );
 }
