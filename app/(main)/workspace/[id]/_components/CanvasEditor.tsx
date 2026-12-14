@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useUser } from "@clerk/nextjs";
 import {
   Tldraw,
@@ -41,13 +41,17 @@ const SYNC_URL = process.env.NEXT_PUBLIC_TLDRAW_SYNC_URL;
 // a new array on every render would make useSync rebuild the store in a loop.
 const syncShapeUtils = [...defaultShapeUtils, ...shapeUtils];
 
-type SyncOptions = { roomId: string; users?: Parameters<typeof useSyncDemo>[0]["users"] };
+type SyncOptions = {
+  roomId: string;
+  uri: () => Promise<string>;
+  users?: Parameters<typeof useSyncDemo>[0]["users"];
+};
 
 // Chosen once at load, so it's always the same hook. Images are stored inside the room.
 const useCanvasSync = SYNC_URL
-  ? ({ roomId, users }: SyncOptions) =>
+  ? ({ uri, users }: SyncOptions) =>
       useSync({
-        uri: `${SYNC_URL}/connect/${roomId}`,
+        uri,
         assets: inlineBase64AssetStore,
         shapeUtils: syncShapeUtils,
         bindingUtils: defaultBindingUtils,
@@ -114,8 +118,18 @@ export function CanvasEditor({
     });
   }, [userId, userName]);
 
+  const getSyncUri = useCallback(async () => {
+    const res = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/sync-token`, {
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error("Failed to get canvas sync token");
+    const { canvasToken } = (await res.json()) as { canvasToken?: string };
+    if (!canvasToken) throw new Error("Missing canvas sync token");
+    return `${SYNC_URL}/connect/outpost-${workspaceId}?token=${encodeURIComponent(canvasToken)}`;
+  }, [workspaceId]);
+
   // The Postgres autosave below also re-seeds a room that starts empty.
-  const store = useCanvasSync({ roomId: `outpost-${workspaceId}`, users });
+  const store = useCanvasSync({ roomId: `outpost-${workspaceId}`, uri: getSyncUri, users });
 
   const handleMount = (editor: Editor) => {
     setCanvasEditor(editor);

@@ -10,6 +10,7 @@ import {
 import { createTLSchema, defaultBindingSchemas, defaultShapeSchemas, type TLRecord } from "@tldraw/tlschema";
 import { T } from "@tldraw/validate";
 import { DurableObject } from "cloudflare:workers";
+import { verifyCanvasTicket } from "./sync-auth";
 
 // The server validates every change, so it needs our custom ERD shape too.
 // Keep these props in sync with components/EntityTable/EntityTableShape.ts.
@@ -32,7 +33,7 @@ function getAttachment(ws: WebSocket) {
   return attachment?.sessionId ? attachment : null;
 }
 
-export class TldrawRoom extends DurableObject {
+export class TldrawRoom extends DurableObject<Env> {
   private room: TLSocketRoom<TLRecord, void> | null = null;
   private readonly sockets = new Map<string, WebSocket>();
 
@@ -63,8 +64,19 @@ export class TldrawRoom extends DurableObject {
     return this.room;
   }
 
-  fetch(request: Request) {
-    const sessionId = new URL(request.url).searchParams.get("sessionId");
+  override async fetch(request: Request) {
+    const url = new URL(request.url);
+    const roomId = url.pathname.match(/^\/connect\/([\w-]+)$/)?.[1];
+    const token = url.searchParams.get("token");
+    const ticket =
+      roomId && token && this.env.TLDRAW_SYNC_SECRET
+        ? await verifyCanvasTicket(token, this.env.TLDRAW_SYNC_SECRET)
+        : null;
+    if (!ticket || ticket.roomId !== roomId) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+
+    const sessionId = url.searchParams.get("sessionId");
     if (!sessionId) return new Response("Missing sessionId", { status: 400 });
 
     const { 0: client, 1: server } = new WebSocketPair();
