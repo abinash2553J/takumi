@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { google } from "@ai-sdk/google";
 import { streamText, convertToModelMessages, type UIMessage } from "ai";
 import { agentToolDefs } from "@/lib/agent-tools";
@@ -5,6 +6,50 @@ import { PROMPT_LIMIT_ERROR } from "@/lib/plan-limits";
 import { checkUser } from "@/actions/check-user";
 import { canAccessWorkspace } from "@/lib/workspace-access";
 import { getPromptUsage, getWorkspaceOwnerId, recordPrompt } from "@/lib/billing";
+import { signSyncToken, verifySyncToken } from "@/lib/sync-token";
+
+const CONTINUATION_TTL_SECONDS = 120;
+const MAX_TOOL_ROUNDS = 15;
+// shortcut: in-memory nonce set; multi-instance serverless would need Redis/DB to block cross-instance replay within the 2-minute TTL.
+const usedContinuationJtis = new Map<string, number>();
+
+function getContinuationSecret() {
+  const key = process.env.CLERK_SECRET_KEY;
+  return key ? createHash("sha256").update(key).digest("hex") : null;
+}
+
+function consumeContinuationToken(
+  secret: string,
+  token: unknown,
+  userId: string,
+  workspaceId: string
+): number | null {
+  if (typeof token !== "string") return null;
+  const claims = verifySyncToken(secret, token);
+  if (!claims) return null;
+
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    claims.sub !== userId ||
+    claims.workspaceId !== workspaceId ||
+    typeof claims.exp !== "number" ||
+    claims.exp <= now ||
+    typeof claims.step !== "number" ||
+    !Number.isInteger(claims.step) ||
+    claims.step < 1 ||
+    claims.step > MAX_TOOL_ROUNDS ||
+    typeof claims.jti !== "string" ||
+    usedContinuationJtis.has(claims.jti)
+  ) {
+    return null;
+  }
+
+  for (const [jti, exp] of usedContinuationJtis) {
+    if (exp <= now) usedContinuationJtis.delete(jti);
+  }
+  usedContinuationJtis.set(claims.jti, claims.exp);
+  return claims.step;
+}
 
 const SYSTEM_PROMPT = `You are Outpost's workspace agent. A workspace has two surfaces: a canvas (an infinite whiteboard for diagrams) and a doc (a rich-text document). You change them only by calling tools, never by describing changes in text. Never use em dashes in your replies.
 
@@ -53,14 +98,27 @@ export async function POST(req: Request) {
 
   if (!(await canAccessWorkspace(workspaceId))) return new Response("Workspace not found", { status: 404 });
 
-  // Only a message the user typed counts as a prompt; the automatic follow-ups after tool calls
-  // end with the agent's own message, so a prompt that draws 20 shapes still counts once.
+  const secret = getContinuationSecret();
+  if (!secret) return new Response("Agent is not configured", { status: 503 });
+
+  const lastMessage = messages.at(-1);
   let ownerId: string | null = null;
-  if (messages.at(-1)?.role === "user") {
+  let step = 0;
+
+  if (lastMessage?.role === "user") {
     ownerId = await getWorkspaceOwnerId(workspaceId);
     const { used, limit } = await getPromptUsage(ownerId);
     // Checked before calling Gemini, so an exhausted plan costs nothing.
     if (used >= limit) return Response.json({ error: PROMPT_LIMIT_ERROR, used, limit }, { status: 402 });
+  } else {
+    // Only server-issued continuation tokens from a tool-call finish may skip prompt billing.
+    const token =
+      lastMessage?.role === "assistant"
+        ? (lastMessage.metadata as { continuationToken?: unknown } | undefined)?.continuationToken
+        : undefined;
+    const verifiedStep = consumeContinuationToken(secret, token, user.id, workspaceId);
+    if (verifiedStep === null) return new Response("Forbidden", { status: 403 });
+    step = verifiedStep;
   }
 
   const result = streamText({
@@ -79,5 +137,22 @@ export async function POST(req: Request) {
     },
   });
 
-  return result.toUIMessageStreamResponse({ sendReasoning: true });
+  return result.toUIMessageStreamResponse({
+    sendReasoning: true,
+    messageMetadata: ({ part }) => {
+      if (part.type !== "finish" || part.finishReason !== "tool-calls" || step >= MAX_TOOL_ROUNDS) {
+        return undefined;
+      }
+      const now = Math.floor(Date.now() / 1000);
+      return {
+        continuationToken: signSyncToken(secret, {
+          exp: now + CONTINUATION_TTL_SECONDS,
+          jti: randomUUID(),
+          step: step + 1,
+          sub: user.id,
+          workspaceId,
+        }),
+      };
+    },
+  });
 }
