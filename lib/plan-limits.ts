@@ -4,6 +4,24 @@
 export const FREE_WORKSPACE_LIMIT = 3;
 export const FREE_MONTHLY_PROMPTS = 20;
 
+const PROMPT_FEATURES = [
+  { feature: "agent_prompts_2000", perMember: 2000 },
+  { feature: "agent_prompts_500", perMember: 500 },
+] as const;
+
+export function entitlementsFromFeatures(featureSlugs: Iterable<string>) {
+  const features = new Set(featureSlugs);
+  const paidPromptFeature = PROMPT_FEATURES.find(({ feature }) => features.has(feature));
+
+  return {
+    isPaid: !!paidPromptFeature,
+    promptLimitPerMember: paidPromptFeature?.perMember ?? FREE_MONTHLY_PROMPTS,
+    unlimitedWorkspaces: features.has("unlimited_workspaces"),
+    publicSharing: features.has("public_sharing"),
+    pdfExport: features.has("pdf_export"),
+  };
+}
+
 // Returned by /api/agent when the owner's monthly prompts are used up.
 export const PROMPT_LIMIT_ERROR = "prompt_limit_reached";
 
