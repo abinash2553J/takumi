@@ -6,16 +6,19 @@ import { NextResponse } from "next/server";
 // getting caught in their own auth check mid-redirect.
 const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/workspace(.*)"]);
 
-export default clerkMiddleware(async (auth, req) => {
-  const { userId } = await auth();
+export default clerkMiddleware(
+  async (auth, req) => {
+    const { userId } = await auth();
 
-  if (!userId && isProtectedRoute(req)) {
-    const { redirectToSignIn } = await auth();
-    return redirectToSignIn();
-  }
+    if (!userId && isProtectedRoute(req)) {
+      const { redirectToSignIn } = await auth();
+      return redirectToSignIn();
+    }
 
-  return NextResponse.next();
-});
+    return NextResponse.next();
+  },
+  { signInUrl: "/sign-in", signUpUrl: "/sign-up" }
+);
 
 export const config = {
   matcher: [

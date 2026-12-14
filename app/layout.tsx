@@ -51,6 +51,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // Outpost is dark-only, so Clerk's baseTheme is hardcoded to dark rather than synced to a toggle.
     <ClerkProvider
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
       appearance={{
         theme: dark,
         variables: { colorPrimary: "oklch(0.74 0.16 55)" },
