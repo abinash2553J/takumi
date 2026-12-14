@@ -2,9 +2,14 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { workspaceOwnerSelect } from "@/lib/billing";
 
-// Org workspaces are open to every member of that org; personal (org-less) ones only to their creator.
-export async function canAccessWorkspace(workspaceId: string) {
-  const { userId, orgId } = await auth();
+const EDITABLE_ORG_ROLES = new Set(["org:admin", "org:member"]);
+
+export function canEditOrgRole(role: string | null | undefined) {
+  return Boolean(role && EDITABLE_ORG_ROLES.has(role));
+}
+
+async function hasWorkspaceAccess(workspaceId: string, requireWrite: boolean) {
+  const { userId, orgId, orgRole } = await auth();
   if (!userId) return false;
 
   const workspace = await prisma.workspace.findUnique({
@@ -14,10 +19,21 @@ export async function canAccessWorkspace(workspaceId: string) {
   if (!workspace) return false;
 
   if (!workspace.clerkOrgId) return workspace.creator.clerkId === userId;
-  if (workspace.clerkOrgId === orgId) return true;
+  if (workspace.clerkOrgId === orgId) return !requireWrite || canEditOrgRole(orgRole);
 
   // The session only knows the active org, so check full membership for links into another org.
   const clerk = await clerkClient();
   const { data: memberships } = await clerk.users.getOrganizationMembershipList({ userId, limit: 100 });
-  return memberships.some((m) => m.organization.id === workspace.clerkOrgId);
+  const membership = memberships.find((m) => m.organization.id === workspace.clerkOrgId);
+  return Boolean(membership) && (!requireWrite || canEditOrgRole(membership?.role));
+}
+
+// Org workspaces are readable by every member of that org; personal (org-less) ones only by their creator.
+export function canAccessWorkspace(workspaceId: string) {
+  return hasWorkspaceAccess(workspaceId, false);
+}
+
+// Write access excludes read-only org:viewer members.
+export function canEditWorkspace(workspaceId: string) {
+  return hasWorkspaceAccess(workspaceId, true);
 }

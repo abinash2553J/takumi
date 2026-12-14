@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { canAccessWorkspace } from "@/lib/workspace-access";
+import { canEditWorkspace } from "@/lib/workspace-access";
 import { signSyncToken } from "@/lib/sync-token";
 
 const TOKEN_LIFETIME_SECONDS = 5 * 60;
@@ -13,7 +13,7 @@ export async function GET(
   if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
 
   const { id: workspaceId } = await params;
-  if (!(await canAccessWorkspace(workspaceId))) {
+  if (!(await canEditWorkspace(workspaceId))) {
     return Response.json({ error: "Workspace not found" }, { status: 404, headers: NO_STORE });
   }
 

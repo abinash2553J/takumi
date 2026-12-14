@@ -4,7 +4,7 @@ import { streamText, convertToModelMessages, type UIMessage } from "ai";
 import { agentToolDefs } from "@/lib/agent-tools";
 import { PROMPT_LIMIT_ERROR } from "@/lib/plan-limits";
 import { checkUser } from "@/actions/check-user";
-import { canAccessWorkspace } from "@/lib/workspace-access";
+import { canEditWorkspace } from "@/lib/workspace-access";
 import { getPromptUsage, getWorkspaceOwnerId, recordPrompt } from "@/lib/billing";
 import { signSyncToken, verifySyncToken } from "@/lib/sync-token";
 
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
     docContext: string | null;
   } = await req.json();
 
-  if (!(await canAccessWorkspace(workspaceId))) return new Response("Workspace not found", { status: 404 });
+  if (!(await canEditWorkspace(workspaceId))) return new Response("Workspace not found", { status: 404 });
 
   const secret = getContinuationSecret();
   if (!secret) return new Response("Agent is not configured", { status: 503 });
