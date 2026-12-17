@@ -4,7 +4,6 @@ import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { dark } from "@clerk/ui/themes";
 import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/components/AppShell";
 import { UpgradeDialogProvider } from "@/components/UpgradeDialog";
 import "./globals.css";
@@ -63,13 +62,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className={`dark ${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
       >
         <body className="min-h-full flex flex-col">
-          <TooltipProvider>
-            <UpgradeDialogProvider>
-              <Suspense fallback={null}>
-                <AppShell>{children}</AppShell>
-              </Suspense>
-            </UpgradeDialogProvider>
-          </TooltipProvider>
+          <UpgradeDialogProvider>
+            <Suspense fallback={null}>
+              <AppShell>{children}</AppShell>
+            </Suspense>
+          </UpgradeDialogProvider>
           <Toaster richColors />
         </body>
       </html>
