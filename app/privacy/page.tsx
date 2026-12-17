@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Takumi",
+  title: "Privacy Policy",
   description: "How Takumi collects, uses, and protects your data.",
 };
 
