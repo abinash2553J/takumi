@@ -35,7 +35,7 @@ export function WordmarkFooter({
 }: WordmarkFooterProps) {
   return (
     <footer className={cn("relative overflow-hidden bg-background text-foreground", className)} {...props}>
-      <div className="mx-auto grid w-full max-w-[1200px] gap-12 px-6 pt-16 pb-10 max-md:gap-6 max-md:pt-12 max-md:pb-6 md:grid-cols-12 md:px-10">
+      <div className="mx-auto grid w-full max-w-[1120px] gap-12 px-6 pt-16 pb-10 max-md:gap-6 max-md:pt-12 max-md:pb-6 md:grid-cols-12 md:px-10">
         <div className="md:col-span-5">
           <span className="block text-[25px] leading-none tracking-[-0.02em]" style={{ fontFamily: serif, fontWeight: 380 }}>
             {name}
@@ -70,7 +70,7 @@ export function WordmarkFooter({
               <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden">
                 <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground uppercase">{col.title}</span>
                 <span
-                  className="relative size-4 text-muted-foreground/80 transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none before:absolute before:top-1/2 before:left-0 before:h-px before:w-full before:-translate-y-1/2 before:bg-current after:absolute after:top-0 after:left-1/2 after:h-full after:w-px after:-translate-x-1/2 after:bg-current"
+                  className="relative size-4 text-muted-foreground/80 transition-transform duration-200 ease-[var(--ease-out)] group-open:rotate-45 motion-reduce:transition-none before:absolute before:top-1/2 before:left-0 before:h-px before:w-full before:-translate-y-1/2 before:bg-current after:absolute after:top-0 after:left-1/2 after:h-full after:w-px after:-translate-x-1/2 after:bg-current"
                   aria-hidden="true"
                 />
               </summary>
@@ -87,7 +87,7 @@ export function WordmarkFooter({
           ))}
         </nav>
       </div>
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-6 pb-6 text-[13px] text-muted-foreground/80 sm:flex-row sm:items-center sm:gap-6 md:px-10">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-2 px-6 pb-6 text-[13px] text-muted-foreground/80 sm:flex-row sm:items-center sm:gap-6 md:px-10">
         <p className="font-mono tabular-nums">
           © {year} {legalName ?? name}
         </p>

@@ -19,15 +19,14 @@ export function LandingReveal({
       className={className}
       initial={{
         opacity: 0,
-        y: reduceMotion ? 0 : 12,
-        filter: reduceMotion ? "blur(0px)" : "blur(4px)",
+        y: reduceMotion ? 0 : 8,
       }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{
-        duration: reduceMotion ? 0.15 : 0.3,
+        duration: reduceMotion ? 0.16 : 0.26,
         delay: reduceMotion ? 0 : delay,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.23, 1, 0.32, 1],
       }}
     >
       {children}

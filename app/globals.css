@@ -86,6 +86,10 @@
   --sidebar-accent-foreground: oklch(0.97 0.002 285);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.74 0.16 55 / 50%);
+  /* Emil Kowalski custom easings — stronger than CSS built-ins so UI feels crisp and intentional */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -99,6 +103,12 @@
 
   html {
     @apply font-sans;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   * {
@@ -147,65 +157,70 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(ellipse 40% 50% at 50% 42%,
-        oklch(0.78 0.16 60),
-        oklch(0.74 0.16 55 / 0.55) 45%,
-        oklch(1 0 0 / 0.45) 75%);
+    background: radial-gradient(ellipse 42% 46% at 50% 36%,
+        oklch(0.78 0.15 58 / 0.85),
+        oklch(0.74 0.14 55 / 0.42) 48%,
+        oklch(1 0 0 / 0.25) 78%);
     mask-image:
       url("/textures/topo.svg"),
-      radial-gradient(ellipse 75% 70% at 50% 45%, black 30%, transparent 85%);
+      radial-gradient(ellipse 72% 64% at 50% 38%, black 18%, transparent 80%);
     mask-size: cover, 100% 100%;
     mask-position: center;
     mask-repeat: no-repeat;
     mask-composite: intersect;
-    opacity: 0.55;
+    opacity: 0.38;
   }
 }
 
-/* Registration marks: small amber corner ticks just outside an element, like the crop marks on a
-   printed map sheet. Put it on a wrapper, since an overflow-hidden element would clip them. */
-@utility survey-frame {
-  position: relative;
-
-  &::after {
-    --mark: oklch(0.74 0.16 55 / 0.7);
-    --size: 14px;
-    content: "";
-    position: absolute;
-    inset: -8px;
-    pointer-events: none;
-    background:
-      linear-gradient(var(--mark), var(--mark)) top left / var(--size) 1px,
-      linear-gradient(var(--mark), var(--mark)) top left / 1px var(--size),
-      linear-gradient(var(--mark), var(--mark)) top right / var(--size) 1px,
-      linear-gradient(var(--mark), var(--mark)) top right / 1px var(--size),
-      linear-gradient(var(--mark), var(--mark)) bottom left / var(--size) 1px,
-      linear-gradient(var(--mark), var(--mark)) bottom left / 1px var(--size),
-      linear-gradient(var(--mark), var(--mark)) bottom right / var(--size) 1px,
-      linear-gradient(var(--mark), var(--mark)) bottom right / 1px var(--size);
-    background-repeat: no-repeat;
-  }
-}
-
-/* Scroll-linked tilt: starts leaning back from the top, shifted up to close the gap the tilt
-   opens above it, and settles flat into its normal position over the first 500px of scroll. Pure CSS (scroll-driven animations); browsers without support, and anyone who
-   prefers reduced motion, just see it flat. */
-@keyframes scroll-tilt {
+/* Compositor-only hero stagger (transform + opacity) — stays smooth even while main thread hydrates.
+   Reduced motion swaps to a gentle opacity fade with zero translation. */
+@keyframes hero-fade-up {
   from {
-    transform: perspective(1400px) translateY(-70px) rotateX(22deg) scale(0.96);
+    opacity: 0;
+    transform: translateY(8px);
   }
-
   to {
-    transform: perspective(1400px) translateY(0) rotateX(0deg) scale(1);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-@utility scroll-tilt {
-  @supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: scroll-tilt linear both;
+@keyframes hero-fade-only {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hero-stagger {
+  opacity: 0;
+  animation: hero-fade-up 360ms var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stagger {
+    transform: none;
+    animation: hero-fade-only 200ms ease forwards;
+  }
+}
+
+@keyframes hero-scroll-tilt {
+  from {
+    transform: perspective(1200px) rotateX(12deg);
+  }
+  to {
+    transform: perspective(1200px) rotateX(0deg);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-scroll-tilt {
+      animation: hero-scroll-tilt linear both;
       animation-timeline: scroll(root);
-      animation-range: 0 500px;
+      animation-range: 0px 500px;
     }
   }
 }

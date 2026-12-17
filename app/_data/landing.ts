@@ -1,61 +1,42 @@
-import { LayoutGrid, FileText, KanbanSquare } from "lucide-react";
-import { CanvasMock, DocsMock, BoardMock } from "../_components/SurfaceVisuals";
+export const CAPABILITIES = [
+  { label: "Canvas", value: "tldraw + custom ERD tables" },
+  { label: "Documents", value: "BlockNote + live Yjs sync" },
+  { label: "Agent", value: "Gemini 18-tool workspace loop" },
+  { label: "Delivery", value: "Read-only links + vector PDF" },
+] as const;
 
-// Static copy for the landing page, kept out of the markup so it's easy to edit.
+export const LEAD_SURFACE = {
+  eyebrow: "Canvas & ERD",
+  title: "Draws schemas and architecture node by node.",
+  description:
+    "The agent places editable tables, typed columns, and connectors directly onto an infinite canvas so you can drag or refine every detail in place.",
+  points: [
+    "Primary and foreign key columns linked with snapped arrows",
+    "Targeted follow-up edits without regenerating the whole diagram",
+    "Cloudflare Durable Object rooms sync every stroke in real time",
+  ],
+} as const;
 
-export const AUDIENCES = ["Product teams", "Founders", "Solo builders", "Design agencies", "Consultants"];
-
-// Rows alternate image side so the section doesn't read as a flat repeating grid.
-export const SURFACES = [
+export const SECONDARY_SURFACES = [
   {
-    icon: LayoutGrid,
-    title: "Canvas",
+    id: "docs",
+    eyebrow: "Collaborative Specs",
+    title: "Turns your diagram into a living engineering spec.",
     description:
-      "An infinite whiteboard where the agent drafts flowcharts, architecture diagrams, and journeys shape by shape, instead of hiding it all behind a black-box generate button.",
-    bullets: [
-      "Templates for flowcharts, ERDs, architecture, and org charts",
-      "Follow-up edits: ask for changes and it edits shapes in place",
-      "ERD tables with typed columns and key badges",
-    ],
-    visual: CanvasMock,
+      "Ask the agent to write up the canvas and it drafts structured headings, tables, and checklists straight into BlockNote beside your teammates' cursors.",
   },
   {
-    icon: FileText,
-    title: "Docs",
+    id: "board",
+    eyebrow: "Board & Export",
+    title: "Tracks workspaces and ships crisp vector PDFs.",
     description:
-      "Turn any diagram into a written spec. The agent drafts, rewrites, and summarizes in a block-based editor, pulling structure straight from what's on the canvas.",
-    bullets: [
-      "Block-based editor: headings, lists, checklists, tables, code",
-      '"Write this diagram up as a spec" pulls structure automatically',
-      "Rewrite or summarize any section on command",
-    ],
-    visual: DocsMock,
+      "Move active specs across your team board, publish view-only review links with zero sign-in friction, or export sharp document and canvas PDFs.",
   },
-  {
-    icon: KanbanSquare,
-    title: "Team board",
-    description:
-      "Every workspace in your organization lives on one shared board. Drag it from planning to done, and jump in with teammates, with live cursors on the canvas and in the doc.",
-    bullets: [
-      "One kanban board for every workspace in your org",
-      "Live cursors and edits on the canvas and in docs",
-      "Anyone in your org can join any workspace instantly",
-    ],
-    visual: BoardMock,
-  },
-];
+] as const;
 
-export const STEPS = [
-  {
-    title: "Describe what you need",
-    body: "Just say “Map out our onboarding flow.” Plain language, no diagramming syntax to learn. Or just talk: voice input works too.",
-  },
-  {
-    title: "Watch the agent draw",
-    body: "Shapes appear one by one as the agent works, the same way a teammate would draw over a call.",
-  },
-  {
-    title: "Keep iterating together",
-    body: "Ask for changes, pull it into a doc, or bring in your team. Same agent, same context.",
-  },
-];
+export const FREE_FEATURES = [
+  "Infinite tldraw canvas with typed ERD tables and connectors",
+  "Collaborative BlockNote spec editor synced via Yjs",
+  "Gemini workspace agent reading and editing both surfaces",
+  "Team kanban board, view-only share links, and vector PDF export",
+] as const;
